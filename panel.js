@@ -35,44 +35,106 @@
   const GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
   let arrastra = null;
 
-  const elCanciones = $("listaCanciones");
+  const elCanciones = $("listaCanciones"), elAnuncios = $("listaAnuncios");
   const esCancion = (v) => v.tipo === "cancion";
-  const listaDe = (v) => (esCancion(v) ? elCanciones : elLista);
+  const esPres = (v) => v.tipo === "presentacion";
+  // canciones y presentaciones se proyectan por partes (estrofas o páginas)
+  const porPartes = (v) => esCancion(v) || esPres(v);
+  const secc = (v) => VP.seccion(v);
+  const SECCIONES = {
+    versos: { tab: "tabVersos", caja: "seccionVersos", lista: () => elLista, cuenta: "cuentaVersos", nombre: "Versículos" },
+    canciones: { tab: "tabCanciones", caja: "seccionCanciones", lista: () => elCanciones, cuenta: "cuentaCanciones", nombre: "Alabanza" },
+    anuncios: { tab: "tabAnuncios", caja: "seccionAnuncios", lista: () => elAnuncios, cuenta: "cuentaAnuncios", nombre: "Anuncios y presentaciones" },
+  };
   const buscaLi = (id) => document.querySelector(`.lado [data-id="${CSS.escape(id)}"]`);
+  const enHoy = (l) => l.filter((v) => v.activo !== false && VP.tieneContenido(v)).length;
+  const deSeccion = (s) => lista.filter((v) => secc(v) === s);
   function cuenta() {
-    const otros = lista.filter((v) => !esCancion(v)), canciones = lista.filter(esCancion);
-    const on = (l) => l.filter((v) => v.activo !== false && VP.tieneContenido(v)).length;
-    elCuantos.textContent = `${on(otros)} de ${otros.length} en la presentación`;
-    $("cuantasCanciones").textContent = canciones.length ? `${on(canciones)} de ${canciones.length} en la presentación` : "Todavía no hay canciones";
-    $("sinCanciones").hidden = canciones.length > 0;
-    // en la pestaña: cuántas van en la presentación
-    $("cuentaVersos").textContent = on(otros);
-    $("cuentaCanciones").textContent = on(canciones);
+    const vs = deSeccion("versos"), cs = deSeccion("canciones"), as = deSeccion("anuncios");
+    elCuantos.textContent = vs.length ? `Salen hoy ${enHoy(vs)} de ${vs.length}. Marca con ✓ los que vas a usar.` : "";
+    $("cuantasCanciones").textContent = cs.length ? `Salen hoy ${enHoy(cs)} de ${cs.length}. Marca con ✓ las que se cantan hoy.` : "";
+    $("cuantosAnuncios").textContent = as.length ? `Salen hoy ${enHoy(as)} de ${as.length}. Marca con ✓ los que vas a usar.` : "";
+    $("sinVersos").hidden = vs.length > 0;
+    $("sinCanciones").hidden = cs.length > 0;
+    $("sinAnuncios").hidden = as.length > 0;
+    for (const id of ["marcarTodos", "desmarcarTodos"]) $(id).parentElement.hidden = !vs.length;
+    $("soloMarcadas").parentElement.hidden = !cs.length;
+    $("buscarCancion").parentElement.hidden = cs.length < 6;
+    $("marcarAnuncios").parentElement.hidden = !as.length;
+    // en la pestaña y en el inicio: cuántas van hoy
+    $("cuentaVersos").textContent = $("iVersos").textContent = enHoy(vs);
+    $("cuentaCanciones").textContent = $("iCanciones").textContent = enHoy(cs);
+    $("cuentaAnuncios").textContent = $("iAnuncios").textContent = enHoy(as);
     const aire = lista.find((v) => v.id === enPantalla);
-    $("tabVersos").classList.toggle("al-aire", !!aire && !esCancion(aire));
-    $("tabCanciones").classList.toggle("al-aire", !!aire && esCancion(aire));
+    for (const [s, d] of Object.entries(SECCIONES)) $(d.tab).classList.toggle("al-aire", !!aire && secc(aire) === s);
+    pintaBloques();
   }
 
-  // ---------- Pestañas: Versículos | Canciones ----------
-  let pestana = VP.leer("pestana") === "canciones" ? "canciones" : "versos";
+  // ---------- Pestañas: Versículos | Alabanza | Anuncios ----------
+  let pestana = SECCIONES[VP.leer("pestana")] ? VP.leer("pestana") : "versos";
+  const selPor = { versos: null, canciones: null, anuncios: null };
   function ponPestana(p) {
     pestana = p;
-    const can = p === "canciones";
-    $("seccionVersos").hidden = can;
-    $("seccionCanciones").hidden = !can;
-    $("tabVersos").setAttribute("aria-selected", String(!can));
-    $("tabCanciones").setAttribute("aria-selected", String(can));
+    for (const [s, d] of Object.entries(SECCIONES)) {
+      $(d.caja).hidden = s !== p;
+      $(d.tab).setAttribute("aria-selected", String(s === p));
+    }
     VP.guardar("pestana", p);
     // al cambiar de pestaña se abre lo que tenías elegido ahí (o el primero)
     const actual = elegido();
-    if (!actual || esCancion(actual) !== can) {
-      const otro = lista.find((v) => v.id === (can ? selCancion : selVerso)) || lista.find((v) => esCancion(v) === can);
+    if (!actual || secc(actual) !== p) {
+      const otro = lista.find((v) => v.id === selPor[p] && secc(v) === p) || lista.find((v) => secc(v) === p);
       if (otro) selecciona(otro.id, true); else { sel = null; pintaLista(); pintaEditor(true); }
     }
   }
-  let selVerso = null, selCancion = null;
-  $("tabVersos").addEventListener("click", () => ponPestana("versos"));
-  $("tabCanciones").addEventListener("click", () => ponPestana("canciones"));
+  for (const [s, d] of Object.entries(SECCIONES)) $(d.tab).addEventListener("click", () => ponPestana(s));
+
+  // ---------- Orden del culto ----------
+  const ICO_ARRIBA = '<svg class="ico" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>';
+  const ICO_ABAJO = '<svg class="ico" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+  function pintaBloques() {
+    const b = VP.bloques();
+    for (const ol of document.querySelectorAll("[data-orden]")) {
+      ol.innerHTML = "";
+      b.forEach((s, i) => {
+        const li = document.createElement("li");
+        const n = enHoy(deSeccion(s));
+        li.innerHTML = `<span class="n">${i + 1}</span><span class="nom"></span><span class="cnt"></span>
+          <button type="button" aria-label="Subir">${ICO_ARRIBA}</button><button type="button" aria-label="Bajar">${ICO_ABAJO}</button>`;
+        li.querySelector(".nom").textContent = SECCIONES[s].nombre;
+        li.querySelector(".cnt").textContent = n ? `${n} hoy` : "nada hoy";
+        const [arr, aba] = li.querySelectorAll("button");
+        arr.disabled = i === 0; aba.disabled = i === b.length - 1;
+        const mueveBloque = (d) => {
+          const nb = [...b]; [nb[i], nb[i + d]] = [nb[i + d], nb[i]];
+          VP.guardar("bloques", nb.join(","));
+          pintaLista();
+        };
+        arr.addEventListener("click", () => mueveBloque(-1));
+        aba.addEventListener("click", () => mueveBloque(1));
+        ol.appendChild(li);
+      });
+    }
+  }
+
+  // ---------- Pantalla de inicio ----------
+  const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  { const h = new Date(); $("fechaHoy").textContent = `Hoy es ${DIAS[h.getDay()]} ${h.getDate()} de ${MESES[h.getMonth()]}`; }
+  function muestraInicio(si) {
+    $("inicio").hidden = !si;
+    document.body.style.overflow = si ? "hidden" : "";
+    if (si) { cuenta(); $("inicio").scrollTop = 0; }
+  }
+  for (const t of document.querySelectorAll(".tarjeta[data-ir]")) {
+    t.addEventListener("click", () => { muestraInicio(false); ponPestana(t.dataset.ir); });
+  }
+  $("iPanel").addEventListener("click", () => muestraInicio(false));
+  $("btnInicio").addEventListener("click", () => muestraInicio(true));
+  $("iProyectar").addEventListener("click", () => {
+    muestraInicio(false);
+    abreProyeccion();
+  });
   // Número de turno de cada elemento marcado (primero versículos e imágenes, luego canciones)
   let numeros = {};
   function numera() {
@@ -92,11 +154,12 @@
     numera();
     elLista.innerHTML = "";
     elCanciones.innerHTML = "";
+    elAnuncios.innerHTML = "";
     const MAX = 150;
     let vistas = 0, ocultas = 0;
     const frag = document.createDocumentFragment();
     for (const v of lista) {
-      if (!esCancion(v)) { elLista.appendChild(itemLista(v)); continue; }
+      if (!esCancion(v)) { SECCIONES[secc(v)].lista().appendChild(itemLista(v)); continue; }
       if (!pasaFiltro(v) && v.id !== sel) continue;
       if (vistas >= MAX && v.id !== sel) { ocultas++; continue; }
       frag.appendChild(itemLista(v)); vistas++;
@@ -115,7 +178,7 @@
       n.title = "Turno en la presentación";
       ref.appendChild(n);
     }
-    ref.appendChild(document.createTextNode(v.ref.trim() || (v.tipo === "imagen" ? "Imagen" : esCancion(v) ? "Canción sin título" : "Sin cita")));
+    ref.appendChild(document.createTextNode(v.ref.trim() || (v.tipo === "imagen" ? (v.video ? "Video" : "Imagen") : esPres(v) ? "Presentación" : esCancion(v) ? "Canción sin título" : v.anuncio ? "Aviso" : "Sin cita")));
     if (v.id === enPantalla) {
       const a = document.createElement("span");
       a.className = "aire"; a.textContent = "EN PANTALLA";
@@ -126,8 +189,8 @@
       ref.appendChild(a);
     }
     const chip = li.querySelector(".chip");
-    if (esCancion(v) && v.paginas.length) {
-      li.querySelector(".frag").textContent = `Canción · ${v.paginas.length} página${v.paginas.length > 1 ? "s" : ""} de PDF`;
+    if (porPartes(v) && v.paginas.length) {
+      li.querySelector(".frag").textContent = `${esPres(v) ? "Presentación" : "Canción"} · ${v.paginas.length} página${v.paginas.length > 1 ? "s" : ""} de PDF`;
       chip.classList.add("foto");
       chip.title = "Presentación en PDF";
       chip.style.background = "#000";
@@ -182,7 +245,7 @@
     });
     li.addEventListener("dragend", () => { arrastra = null; li.classList.remove("arrastrando"); limpiaMarcas(); });
     const despues = (e) => { const r = li.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
-    const mismaSeccion = () => { const a = lista.find((x) => x.id === arrastra); return a && esCancion(a) === esCancion(v); };
+    const mismaSeccion = () => { const a = lista.find((x) => x.id === arrastra); return a && secc(a) === secc(v); };
     li.addEventListener("dragover", (e) => {
       if (!arrastra || arrastra === v.id || !mismaSeccion()) return;
       e.preventDefault();
@@ -210,7 +273,16 @@
   function actualizaItem(v) {
     const li = buscaLi(v.id);
     if (li) rellenaItem(li, v);
+    if (v === elegido()) pintaCabecera(v);
     cuenta();
+  }
+  // Lugar para meter algo nuevo: después del elegido si es de la misma sección; si no, al final de esa sección
+  function posicionNueva(s) {
+    const actual = elegido();
+    if (actual && secc(actual) === s) return lista.indexOf(actual) + 1;
+    let ult = -1;
+    lista.forEach((x, i) => { if (secc(x) === s) ult = i; });
+    return ult >= 0 ? ult + 1 : lista.length;
   }
 
   // ---------- Editor ----------
@@ -220,30 +292,72 @@
     estrofaSel = 0;
     const v = elegido();
     if (v) {
-      if (esCancion(v)) selCancion = id; else selVerso = id;
-      // si lo elegido es de la otra sección, cambia de pestaña
-      if (!desdePestana && (esCancion(v) ? "canciones" : "versos") !== pestana) { pestana = esCancion(v) ? "canciones" : "versos"; ponPestana(pestana); }
+      selPor[secc(v)] = id;
+      // si lo elegido es de otra sección, cambia de pestaña
+      if (!desdePestana && secc(v) !== pestana) ponPestana(secc(v));
     }
     pintaLista();
     pintaEditor(true);
     const li = document.querySelector(".lado .item.sel");
     if (li) li.scrollIntoView({ block: "nearest" });
   }
+  // Qué decir cuando la sección está vacía
+  const VACIO = {
+    versos: ["Agrega el primer versículo", "Escribe la cita, por ejemplo Juan 3:16 o Salmos 23:1-3, y toca «Traer el texto de la Biblia».", "Agregar un versículo", () => $("agregar").click()],
+    canciones: ["Agrega la primera canción", "Escribe o pega la letra, o sube tu cancionero (Word, PowerPoint, PDF o Quelea).", "Agregar una canción", () => $("agregarCancion").click()],
+    anuncios: ["Agrega el primer anuncio", "Sube la imagen o el video del evento, tu presentación en PDF o escribe un aviso.", "Subir imagen o video", () => $("agregarImg").click()],
+  };
+  $("sinSelBoton").addEventListener("click", () => VACIO[pestana][3]());
+  // Pasos que se ven arriba del editor según lo que estás preparando
+  function pasosDe(v) {
+    if (esCancion(v) && v.paginas.length) return ["Revisa las páginas de abajo", "Toca una página para verla", "«Proyectar esta página»"];
+    if (esCancion(v)) return ["Escribe el título", "Pega la letra (una línea en blanco entre estrofas)", "Elige un fondo", "Toca una estrofa para proyectarla"];
+    if (esPres(v)) return ["Revisa las páginas", "Elige cómo se ven", "Toca una página para proyectarla"];
+    if (v.tipo === "imagen") return ["Ponle un nombre", "Elige cómo se ve", "«Proyectar este ahora»"];
+    if (v.anuncio) return ["Escribe el aviso", "Un título si quieres", "Elige un fondo", "«Proyectar este ahora»"];
+    return ["Escribe la cita", "Toca «Traer el texto de la Biblia»", "Elige un fondo", "«Proyectar este ahora»"];
+  }
+  function pintaCabecera(v) {
+    const tipo = esCancion(v) ? "Canción" : esPres(v) ? "Presentación" : v.tipo === "imagen" ? (v.video ? "Video" : "Imagen") : v.anuncio ? "Aviso" : "Versículo";
+    const pill = $("edPill");
+    pill.textContent = tipo;
+    pill.className = "pill" + (esCancion(v) ? " cancion" : secc(v) === "anuncios" ? " anuncio" : "");
+    $("edTitulo").textContent = v.ref.trim() || (v.anuncio ? "Aviso nuevo" : tipo === "Versículo" ? "Versículo nuevo" : tipo === "Canción" ? "Canción nueva" : "");
+    const ol = $("edPasos");
+    ol.innerHTML = "";
+    pasosDe(v).forEach((p, i) => {
+      const li = document.createElement("li");
+      const n = document.createElement("span"); n.textContent = i + 1;
+      li.append(n, document.createTextNode(p));
+      ol.appendChild(li);
+    });
+  }
   function pintaEditor(forzar) {
     const v = elegido();
     $("editor").hidden = !v;
     $("sinSeleccion").hidden = !!v;
-    if (!v) return;
-    const esImg = v.tipo === "imagen", esCan = esCancion(v), conPdf = esCan && v.paginas.length > 0;
+    if (!v) {
+      const [t, p, b] = VACIO[pestana];
+      $("sinSelTitulo").textContent = t; $("sinSelTexto").textContent = p; $("sinSelBoton").textContent = b;
+      return;
+    }
+    const esImg = v.tipo === "imagen", esCan = esCancion(v), esP = esPres(v), conPdf = porPartes(v) && v.paginas.length > 0;
+    pintaCabecera(v);
     $("camposImagen").hidden = !esImg;
-    $("camposVerso").hidden = esImg || esCan;
+    $("camposPres").hidden = !esP;
+    $("camposVerso").hidden = esImg || esCan || esP;
     $("camposCancion").hidden = !esCan;
-    $("campoFondo").hidden = esImg || conPdf;
-    $("fondoTodos").hidden = esImg;
-    $("proyectar").lastChild.textContent = esCan ? " Proyectar esta estrofa" : " Proyectar este ahora";
+    $("campoFondo").hidden = esImg || conPdf || esP;
+    $("fondoTodos").hidden = esImg || esP;
+    $("proyectar").lastChild.textContent = conPdf || esP ? " Proyectar esta página" : esCan ? " Proyectar esta estrofa" : " Proyectar este ahora";
     if (forzar) { avisa(""); }
     marcaFondos(v.fondo);
-    if (esCan) {
+    if (esP) {
+      if (forzar || document.activeElement !== $("nombrePres")) $("nombrePres").value = v.ref;
+      $("presContener").setAttribute("aria-pressed", String(v.ajuste !== "cubrir"));
+      $("presCubrir").setAttribute("aria-pressed", String(v.ajuste === "cubrir"));
+      pintaEstrofas();
+    } else if (esCan) {
       if (forzar || document.activeElement !== $("tituloCancion")) $("tituloCancion").value = v.ref;
       if (forzar || document.activeElement !== $("letra")) $("letra").value = v.texto;
       $("mostrarTitulo").checked = v.verTitulo !== false;
@@ -261,6 +375,14 @@
       $("filaSonido").hidden = !v.video;
       $("conSonido").checked = !!v.sonido;
     } else {
+      // un aviso escrito usa los mismos campos, sin Biblia ni versión
+      const av = !!v.anuncio;
+      $("etqCita").textContent = av ? "Título (opcional · sale abajo en dorado)" : "① Cita";
+      inCita.placeholder = av ? "Ejemplo: Retiro de jóvenes · Sábado 14" : "Ejemplo: Juan 3:16 o Salmos 23:1-3";
+      $("etqTexto").textContent = av ? "Texto del aviso" : "② Texto del versículo (se llena solo, y lo puedes corregir)";
+      inTexto.placeholder = av ? "Ejemplo: ¡Bienvenidos! Nos alegra que estés aquí. Con Enter cortas la línea." : "Escribe o pega el versículo. Con Enter cortas la línea.";
+      $("traer").hidden = av;
+      $("campoVersion").hidden = av;
       if (forzar || document.activeElement !== inCita) inCita.value = v.ref;
       if (forzar || document.activeElement !== inTexto) inTexto.value = v.texto;
       if (forzar || document.activeElement !== $("version")) $("version").value = v.version || "";
@@ -271,12 +393,12 @@
   // ---------- Canciones ----------
   const partesDe = (v) => (v.paginas.length ? v.paginas.map((p) => ({ imagen: p })) : VP.estrofas(v.texto).map((t) => ({ texto: t })));
   function pintaEstrofas() {
-    const v = elegido(); if (!v || !esCancion(v)) return;
-    const caja = $("estrofas");
+    const v = elegido(); if (!v || !porPartes(v)) return;
+    const caja = esPres(v) ? $("paginasPres") : $("estrofas");
     const partes = partesDe(v);
     if (estrofaSel >= partes.length) estrofaSel = Math.max(0, partes.length - 1);
     caja.innerHTML = "";
-    if (!partes.length) { caja.innerHTML = '<p class="vacia">Cuando escribas la letra aparecerán aquí las estrofas.</p>'; return; }
+    if (!partes.length) { caja.innerHTML = `<p class="vacia">${esPres(v) ? "Esta presentación no tiene páginas. Toca «Cambiar el PDF»." : "Cuando escribas la letra aparecerán aquí las estrofas."}</p>`; return; }
     partes.forEach((p, k) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -317,7 +439,7 @@
   }
   $("agregarCancion").addEventListener("click", () => {
     const it = nuevaCancion({});
-    lista.push(it);
+    lista.splice(posicionNueva("canciones"), 0, it);
     guarda(true); selecciona(it.id);
     $("tituloCancion").focus();
   });
@@ -375,6 +497,48 @@
     estrofaSel = 0;
     guarda(true); pintaEditor(true); actualizaItem(v); VP.imagenes.limpia(lista);
     avisa("Listo. Revisa que las estrofas hayan quedado bien.", "ok");
+  });
+
+  // ---------- Anuncios: presentaciones en PDF y avisos escritos ----------
+  async function agregaPresentacion(f, cambiar) {
+    const nombre = f.name.toLowerCase();
+    if (/\.(pptx|ppt|key|odp)$/.test(nombre)) {
+      return avisa("Para que se vea igual que tu diseño, abre la presentación en PowerPoint y usa Archivo → Guardar como → PDF. Luego súbela aquí.", "error");
+    }
+    if (!nombre.endsWith(".pdf") && f.type !== "application/pdf") return avisa("Sube la presentación en PDF.", "error");
+    let r;
+    try { r = await leePdf(f); }
+    catch (e) { return avisa(e.message === "sin conexión" ? "Para leer un PDF se necesita internet la primera vez. Revisa la conexión." : "No pude leer ese PDF.", "error"); }
+    if (!r) return;
+    if (cambiar) {
+      const v = elegido(); if (!v || !esPres(v)) return;
+      v.paginas = r.paginas; estrofaSel = 0;
+      guarda(true); pintaEditor(true); actualizaItem(v); VP.imagenes.limpia(lista);
+      return avisa("PDF cambiado.", "ok");
+    }
+    const it = { id: nuevoId(), tipo: "presentacion", ref: sinExtension(f.name), texto: "", fondo: "estrellas", activo: true, imagen: "", ajuste: "contener", paginas: r.paginas, version: "" };
+    lista.splice(posicionNueva("anuncios"), 0, it);
+    if (!guardaSeguro()) return;
+    selecciona(it.id);
+    avisa(`Presentación agregada con ${r.paginas.length} página${r.paginas.length > 1 ? "s" : ""}. Toca una página para proyectarla.`, "ok");
+  }
+  $("agregarPres").addEventListener("click", () => $("archivoPres").click());
+  $("archivoPres").addEventListener("change", async () => {
+    const f = $("archivoPres").files[0], cambiar = $("archivoPres").dataset.cambiar === "1";
+    $("archivoPres").value = ""; delete $("archivoPres").dataset.cambiar;
+    if (f) await agregaPresentacion(f, cambiar);
+  });
+  $("cambiarPres").addEventListener("click", () => { $("archivoPres").dataset.cambiar = "1"; $("archivoPres").click(); });
+  $("nombrePres").addEventListener("input", () => { const v = elegido(); if (!v) return; v.ref = $("nombrePres").value; actualizaItem(v); guarda(); });
+  $("presContener").addEventListener("click", () => ponAjuste("contener"));
+  $("presCubrir").addEventListener("click", () => ponAjuste("cubrir"));
+  $("agregarAviso").addEventListener("click", () => {
+    const actual = elegido();
+    const it = { id: nuevoId(), tipo: "verso", anuncio: true, ref: "", texto: "", fondo: actual && actual.tipo !== "imagen" && !esPres(actual) ? actual.fondo : "aurora", activo: true, imagen: "", ajuste: "contener", version: "" };
+    lista.splice(posicionNueva("anuncios"), 0, it);
+    guarda(true); selecciona(it.id);
+    inTexto.focus();
+    avisa("Escribe el aviso. El tamaño de la letra se acomoda solo.");
   });
 
   // ---------- Leer archivos de letra o presentación ----------
@@ -532,7 +696,12 @@
     VP.guardar("version", v.version); // los versículos nuevos usan la última versión que escribiste
     pintaPrevia(); guarda();
   });
-  inCita.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); traer(); } });
+  inCita.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const v = elegido();
+    if (v && v.anuncio) inTexto.focus(); else traer();
+  });
 
   // ---------- Fondos (miniaturas animadas) ----------
   const miniaturas = [];
@@ -649,7 +818,7 @@
     const v = elegido(); if (!v) return;
     // Una canción se ve por estrofas (o páginas del PDF)
     let texto = v.texto, ref = v.ref, imagen = v.tipo === "imagen" ? v.imagen : "";
-    if (esCancion(v)) {
+    if (porPartes(v)) {
       const p = partesDe(v)[estrofaSel] || {};
       imagen = p.imagen || "";
       texto = p.texto || "";
@@ -691,10 +860,10 @@
         s.className = "linea"; s.textContent = l || " ";
         pVerso.appendChild(s);
       }
-    } else pVerso.innerHTML = `<span class="linea fantasma">${esCancion(v) ? "Aquí aparecerá la letra" : "Aquí aparecerá el versículo"}</span>`;
+    } else pVerso.innerHTML = `<span class="linea fantasma">${esCancion(v) ? "Aquí aparecerá la letra" : v.anuncio ? "Aquí aparecerá tu aviso" : "Aquí aparecerá el versículo"}</span>`;
     pCita.textContent = ref.trim();
     pCita.hidden = !ref.trim();
-    $("pVersion").textContent = v.tipo === "verso" ? (v.version || "").trim() : "";
+    $("pVersion").textContent = v.tipo === "verso" && !v.anuncio ? (v.version || "").trim() : "";
     ajustaPrevia();
   }
   function ajustaPrevia() {
@@ -768,7 +937,7 @@
       .replace(/(?<!\p{L})dió(?!\p{L})/gu, "dio").replace(/(?<!\p{L})vió(?!\p{L})/gu, "vio").replace(/(?<!\p{L})fuí(?!\p{L})/gu, "fui");
   }
   function avisa(txt, tipo) {
-    for (const el of [aviso, $("avisoImg"), $("avisoCancion")]) { el.textContent = txt; el.className = "aviso" + (tipo ? " " + tipo : ""); }
+    for (const el of [aviso, $("avisoImg"), $("avisoCancion"), $("avisoPres")]) { el.textContent = txt; el.className = "aviso" + (tipo ? " " + tipo : ""); }
   }
 
   async function traer() {
@@ -814,9 +983,8 @@
   // ---------- Acciones ----------
   $("agregar").addEventListener("click", () => {
     const actual = elegido();
-    const nuevo = { id: nuevoId(), tipo: "verso", ref: "", texto: "", fondo: actual && actual.tipo !== "imagen" ? actual.fondo : "estrellas", activo: true, imagen: "", ajuste: "contener", version: VP.leer("version") ?? "Reina-Valera 1909" };
-    const i = actual ? lista.indexOf(actual) + 1 : lista.length;
-    lista.splice(i, 0, nuevo);
+    const nuevo = { id: nuevoId(), tipo: "verso", ref: "", texto: "", fondo: actual && actual.tipo !== "imagen" && !esPres(actual) ? actual.fondo : "estrellas", activo: true, imagen: "", ajuste: "contener", version: VP.leer("version") ?? "Reina-Valera 1909" };
+    lista.splice(posicionNueva("versos"), 0, nuevo);
     guarda(true);
     selecciona(nuevo.id);
     inCita.focus();
@@ -843,7 +1011,7 @@
     const fotos = [...archivos].filter((f) => esVid(f) || f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic)$/i.test(f.name));
     if (!fotos.length) return avisa("Ese archivo no es imagen ni video. Usa JPG, PNG, WebP, GIF, MP4 o WebM.", "error");
     avisa(fotos.length > 1 ? `Cargando ${fotos.length} archivos…` : "Cargando…");
-    let pos = elegido() ? lista.indexOf(elegido()) + 1 : lista.length, ultimo = null, fallidas = 0;
+    let pos = posicionNueva("anuncios"), ultimo = null, fallidas = 0;
     for (const f of fotos) {
       const video = esVid(f);
       if (video && f.size > 500e6) { fallidas++; continue; }
@@ -899,7 +1067,12 @@
     if (!traeArchivos(e)) return;
     e.preventDefault();
     document.body.classList.remove("soltando");
-    agregaImagenes(e.dataTransfer.files);
+    const archivos = [...e.dataTransfer.files];
+    const pdf = archivos.find((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+    const resto = archivos.filter((f) => f !== pdf);
+    muestraInicio(false);
+    if (pdf) agregaPresentacion(pdf);
+    if (resto.length || !pdf) agregaImagenes(resto);
   });
 
   $("duplicar").addEventListener("click", () => {
@@ -910,7 +1083,10 @@
   });
   function corre(d) {
     const v = elegido(); if (!v) return;
-    const i = lista.indexOf(v), j = i + d;
+    // cambia de lugar con el vecino de la misma sección
+    const i = lista.indexOf(v);
+    let j = i + d;
+    while (j >= 0 && j < lista.length && secc(lista[j]) !== secc(v)) j += d;
     if (j < 0 || j >= lista.length) return;
     [lista[i], lista[j]] = [lista[j], lista[i]];
     guarda(true); pintaLista();
@@ -1035,11 +1211,14 @@
   cajaAzar.addEventListener("change", () => { VP.guardar("azar", cajaAzar.checked ? "1" : "0"); pintaLista(); });
 
   // Elegir varios de un jalón
-  $("marcarTodos").addEventListener("click", () => { for (const v of lista) if (!esCancion(v)) v.activo = true; guarda(true); pintaLista(); });
-  $("desmarcarTodos").addEventListener("click", () => {
-    for (const v of lista) if (!esCancion(v)) v.activo = false;
+  const marcaSeccion = (s, on) => { for (const v of lista) if (secc(v) === s) v.activo = on; guarda(true); pintaLista(); };
+  $("marcarTodos").addEventListener("click", () => marcaSeccion("versos", true));
+  $("desmarcarTodos").addEventListener("click", () => { marcaSeccion("versos", false); avisa("Ahora marca solo los versículos que vas a usar."); });
+  $("marcarAnuncios").addEventListener("click", () => marcaSeccion("anuncios", true));
+  $("desmarcarAnuncios").addEventListener("click", () => { marcaSeccion("anuncios", false); avisa("Ahora marca solo los anuncios que vas a usar."); });
+  dobleToque($("nuevoDomingo"), "¿Seguro? Toca otra vez para quitar todas las palomitas", () => {
+    for (const v of lista) v.activo = false;
     guarda(true); pintaLista();
-    avisa("Ahora marca solo los versículos que vas a usar.");
   });
   $("quitarCanciones").addEventListener("click", () => { for (const v of lista) if (esCancion(v)) v.activo = false; guarda(true); pintaLista(); });
   $("soloMarcadas").addEventListener("click", () => {
@@ -1071,7 +1250,7 @@
     if (!VP.tieneContenido(v)) return avisa(esCancion(v) ? "Primero escribe la letra de la canción." : "Primero escribe el texto del versículo.", "error");
     if (v.activo === false) { v.activo = true; pintaLista(); }
     guarda(true);
-    const parte = esCancion(v) ? estrofaSel + 1 : 1;
+    const parte = porPartes(v) ? estrofaSel + 1 : 1;
     if (viva()) manda({ tipo: "ir", id: v.id, parte });
     else abreProyeccion(v.id, parte);
   });
@@ -1105,7 +1284,7 @@
       const parteAntes = estado.parte, idAntes = estado.id;
       estado = m; ultimoEstado = Date.now();
       if (enPantalla !== m.id || sigPantalla !== m.sigId) { enPantalla = m.id; sigPantalla = m.sigId; pintaLista(); }
-      if ((parteAntes !== m.parte || idAntes !== m.id) && elegido() && esCancion(elegido())) {
+      if ((parteAntes !== m.parte || idAntes !== m.id) && elegido() && porPartes(elegido())) {
         // sigue la estrofa en pantalla si estás viendo esa canción
         if (m.id === sel) estrofaSel = Math.max(0, m.parte - 1);
         pintaEstrofas(); pintaPrevia();
@@ -1121,6 +1300,7 @@
     if (t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
+    if (k === "Escape" && !$("inicio").hidden) return muestraInicio(false);
     if (k === "ArrowRight" || k === "PageDown") { e.preventDefault(); manda({ tipo: "sig" }); }
     else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); manda({ tipo: "ant" }); }
     else if (k === "b" || k === "B" || k === ".") manda({ tipo: "negro" });
@@ -1135,15 +1315,17 @@
       pintaLista(); pintaEditor();
     } else if (e.key === "vp-tiempo") { selTiempo.value = e.newValue || "auto"; if (!selTiempo.value) selTiempo.value = "auto"; pintaModo(); }
     else if (e.key === "vp-azar") { cajaAzar.checked = e.newValue === "1"; pintaLista(); }
+    else if (e.key === "vp-bloques") pintaLista();
   });
 
   // ---------- Inicio ----------
   midaBarra();
   pintaPropios();
-  if (elegido()) { if (esCancion(elegido())) selCancion = sel; else selVerso = sel; }
+  if (elegido()) selPor[secc(elegido())] = sel;
   ponPestana(pestana);
   pintaLista();
   pintaEditor(true);
+  muestraInicio(true);
   if (document.fonts) document.fonts.ready.then(ajustaPrevia);
   requestAnimationFrame(cuadro);
 

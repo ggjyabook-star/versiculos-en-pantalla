@@ -29,14 +29,16 @@
       .filter((v) => v && typeof v === "object")
       .map((v, i) => ({
         id: String(v.id || "i" + Date.now().toString(36) + i),
-        tipo: v.tipo === "imagen" || v.tipo === "cancion" ? v.tipo : "verso",
+        tipo: v.tipo === "imagen" || v.tipo === "cancion" || v.tipo === "presentacion" ? v.tipo : "verso",
+        // texto que va en Anuncios (aviso, bienvenida, lema) en lugar de Versículos
+        anuncio: !!v.anuncio,
         paginas: Array.isArray(v.paginas) ? v.paginas.filter(Boolean).map(String) : [],
         ...(Array.isArray(v.paginasData) ? { paginasData: v.paginasData } : {}),
         ref: String(v.ref || ""),
         texto: String(v.texto || ""),
         fondo: (window.FONDOS && window.FONDOS[v.fondo]) || esPropio(v.fondo) ? v.fondo : "estrellas",
         // versión de la Biblia que sale arriba a la derecha (los versículos viejos sin dato son de la 1909)
-        version: typeof v.version === "string" ? v.version : (v.tipo === "imagen" || v.tipo === "cancion" ? "" : "Reina-Valera 1909"),
+        version: typeof v.version === "string" ? v.version : (v.tipo === "verso" && !v.anuncio ? "Reina-Valera 1909" : ""),
         video: !!v.video,
         sonido: !!v.sonido,
         activo: v.activo !== false,
@@ -47,20 +49,29 @@
       }));
   }
   const tieneContenido = (v) =>
-    v.tipo === "imagen" ? !!v.imagen : v.tipo === "cancion" ? !!(v.texto.trim() || v.paginas.length) : !!v.texto.trim();
+    v.tipo === "imagen" ? !!v.imagen : v.tipo === "presentacion" ? v.paginas.length > 0 : v.tipo === "cancion" ? !!(v.texto.trim() || v.paginas.length) : !!v.texto.trim();
 
   // Una línea en blanco separa las estrofas: cada estrofa es una diapositiva
   const estrofas = (texto) => texto.replace(/\r/g, "").split(/\n[ \t]*\n+/).map((e) => e.replace(/^\s+|\s+$/g, "")).filter(Boolean);
 
-  // Orden de proyección: primero versículos e imágenes, luego las canciones
-  const ordenados = (l) => [...l.filter((v) => v.tipo !== "cancion"), ...l.filter((v) => v.tipo === "cancion")];
+  // Cada cosa vive en una de tres secciones del panel
+  const seccion = (v) =>
+    v.tipo === "cancion" ? "canciones" : v.tipo === "imagen" || v.tipo === "presentacion" || v.anuncio ? "anuncios" : "versos";
+  // Orden del culto: en qué orden salen las secciones en la proyección (se cambia en el panel)
+  const BLOQUES = ["versos", "anuncios", "canciones"];
+  function bloques() {
+    const b = String(leer("bloques") || "").split(",").filter((x) => BLOQUES.includes(x));
+    for (const x of BLOQUES) if (!b.includes(x)) b.push(x);
+    return b;
+  }
+  const ordenados = (l) => bloques().flatMap((b) => l.filter((v) => seccion(v) === b));
 
-  // Convierte la lista en diapositivas (una canción se vuelve varias)
+  // Convierte la lista en diapositivas (una canción o una presentación se vuelve varias)
   function diapositivas(l) {
     const out = [];
     for (const v of ordenados(l)) {
       if (v.activo === false || !tieneContenido(v)) continue;
-      if (v.tipo !== "cancion") { out.push({ ...v, item: v.id, parte: 1, partes: 1 }); continue; }
+      if (v.tipo !== "cancion" && v.tipo !== "presentacion") { out.push({ ...v, item: v.id, parte: 1, partes: 1 }); continue; }
       if (v.paginas.length) {
         v.paginas.forEach((p, k) => out.push({ id: v.id + "#" + k, item: v.id, tipo: "imagen", imagen: p, ajuste: v.ajuste, ref: v.ref, texto: "", fondo: v.fondo, parte: k + 1, partes: v.paginas.length, cancion: true }));
       } else {
@@ -142,5 +153,5 @@
   let canal = null;
   try { canal = new BroadcastChannel("vp"); } catch (e) {}
 
-  window.VP = { CLAVE, CLAVE_FONDOS, esPropio, fondosPropios, guardaFondos, porDefecto, limpia, lista, guardaLista, leer, guardar, canal, tieneContenido, estrofas, ordenados, diapositivas, imagenes };
+  window.VP = { CLAVE, CLAVE_FONDOS, esPropio, fondosPropios, guardaFondos, porDefecto, limpia, lista, guardaLista, leer, guardar, canal, tieneContenido, estrofas, seccion, BLOQUES, bloques, ordenados, diapositivas, imagenes };
 })();

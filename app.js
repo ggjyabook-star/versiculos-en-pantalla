@@ -341,7 +341,7 @@
 
   // Cambios hechos en el panel (misma computadora)
   addEventListener("storage", (e) => {
-    if (e.key === VP.CLAVE || e.key === null) recarga();
+    if (e.key === VP.CLAVE || e.key === "vp-bloques" || e.key === null) recarga();
     else if (e.key === "vp-tiempo") ponModo(e.newValue);
     else if (e.key === "vp-azar") ponAzar(e.newValue === "1", true);
   });

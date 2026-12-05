@@ -206,6 +206,91 @@ body.soltando::after {
 .guardado.error { color: #ff9d9d; }
 .vacio-ed { color: var(--tenue); padding: 40px 0; text-align: center; }
 
+/* ---------- Pantalla de inicio: ¿Qué vas a proyectar hoy? ---------- */
+.inicio {
+  position: fixed; inset: 0; z-index: 40; overflow-y: auto;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(241,210,154,.10), transparent 70%), var(--fondo);
+  padding: max(24px, env(safe-area-inset-top, 0px)) 20px 40px;
+}
+.inicio-in { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+.inicio-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.inicio .fecha { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--oro); }
+.inicio h1 { margin: 6px 0 0; font-family: var(--f-verso); font-weight: 600; font-size: clamp(34px, 5vw, 54px); line-height: 1.05; }
+.inicio .sub { margin: 10px 0 0; color: var(--tenue); font-size: 16px; max-width: 640px; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.tarjeta {
+  position: relative; text-align: left; border: 1px solid var(--borde); border-radius: 20px; padding: 22px 22px 20px;
+  background: linear-gradient(180deg, var(--panel2), var(--panel)); display: flex; flex-direction: column; gap: 10px;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; min-height: 230px;
+}
+.tarjeta:hover { transform: translateY(-3px); border-color: rgba(241,210,154,.55); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.tarjeta .icono { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: rgba(241,210,154,.14); color: var(--oro); }
+.tarjeta .icono svg { width: 28px; height: 28px; }
+.tarjeta.t-cancion .icono { background: rgba(143,180,255,.14); color: #a9c4ff; }
+.tarjeta.t-anuncio .icono { background: rgba(126,226,168,.13); color: var(--ok); }
+.tarjeta h2 { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
+.tarjeta p { margin: 0; color: var(--tenue); font-size: 14.5px; }
+.tarjeta .listos { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--borde); font-size: 13.5px; color: var(--tenue); }
+.tarjeta .listos b { color: var(--texto); }
+.tarjeta .ir { font-weight: 700; color: var(--oro); display: inline-flex; align-items: center; gap: 4px; }
+.inicio-acciones { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.inicio-acciones .primario { height: 52px; padding: 0 24px; font-size: 16px; border-radius: 14px; }
+.inicio-acciones .secundario { height: 52px; padding: 0 20px; font-size: 15px; border-radius: 14px; }
+.inicio-bajo { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.caja { border: 1px solid var(--borde); border-radius: 18px; background: var(--panel); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.caja h3 { margin: 0; font-size: 15px; }
+.caja .nota { font-size: 13px; }
+.pasos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: paso; }
+.pasos li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; font-size: 14.5px; color: var(--tenue); }
+.pasos li b { color: var(--texto); font-weight: 600; }
+.pasos li::before { counter-increment: paso; content: counter(paso); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(241,210,154,.16); color: var(--oro); font-weight: 800; font-size: 14px; }
+.orden-culto { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.orden-culto li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--borde); }
+.orden-culto .n { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: rgba(241,210,154,.16); color: var(--oro); font-weight: 800; font-size: 12.5px; flex: none; }
+.orden-culto .nom { flex: 1; font-weight: 600; font-size: 14.5px; }
+.orden-culto .cnt { font-size: 12.5px; color: var(--tenue); }
+.orden-culto button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--borde); background: var(--panel); display: grid; place-items: center; color: var(--tenue); }
+.orden-culto button:hover:not(:disabled) { color: var(--texto); background: #23273a; }
+.orden-culto button:disabled { opacity: .25; cursor: default; }
+.enlace { all: unset; cursor: pointer; color: var(--tenue); font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
+.enlace:hover { color: var(--texto); }
+.enlace.confirmar { color: #ffb1b1; text-decoration: none; font-weight: 700; }
+#btnInicio { height: 42px; }
+
+/* ---------- Botones grandes «Agrega aquí» y guías ---------- */
+.agrega-aqui { display: flex; flex-direction: column; gap: 8px; padding: 14px 12px 6px; }
+.grande {
+  width: 100%; min-height: 54px; padding: 10px 14px; border-radius: 14px; border: 2px dashed rgba(241,210,154,.45);
+  background: rgba(241,210,154,.05); color: var(--oro); display: flex; align-items: center; gap: 12px; text-align: left; font-weight: 700; font-size: 15px;
+}
+.grande:hover { border-color: var(--oro); background: rgba(241,210,154,.11); }
+.grande small { display: block; font-weight: 500; font-size: 12.5px; color: var(--tenue); margin-top: 1px; }
+.grande .mas { width: 30px; height: 30px; border-radius: 9px; background: rgba(241,210,154,.16); display: grid; place-items: center; flex: none; }
+.grande.chico { min-height: 46px; font-size: 14px; border-width: 1.5px; }
+.fila-grande { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.guia { margin: 2px 16px 8px; font-size: 13px; color: var(--tenue); line-height: 1.45; }
+.guia b { color: var(--texto); font-weight: 600; }
+.vacio-lado { margin: 10px 16px; padding: 20px 16px; border-radius: 14px; border: 1px dashed var(--borde); text-align: center; color: var(--tenue); font-size: 13.5px; }
+.vacio-lado b { display: block; color: var(--texto); font-size: 15px; margin-bottom: 4px; }
+.pestanas { grid-template-columns: 1fr 1fr 1fr; }
+.pestanas button { flex-direction: column; gap: 1px; height: 54px; font-size: 13.5px; }
+.pestanas button .tl { display: inline-flex; align-items: center; gap: 6px; }
+.pestanas button svg { width: 18px; height: 18px; }
+
+/* Encabezado del editor con los pasos */
+.ed-cab { display: flex; flex-direction: column; gap: 10px; }
+.ed-cab .arriba { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pill { font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(241,210,154,.16); color: var(--oro); }
+.pill.cancion { background: rgba(143,180,255,.16); color: #a9c4ff; }
+.pill.anuncio { background: rgba(126,226,168,.14); color: var(--ok); }
+.ed-cab h2 { margin: 0; font-size: 20px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pasos-ed { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pasos-ed li { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tenue); padding: 6px 12px 6px 6px; border-radius: 999px; background: var(--panel); border: 1px solid var(--borde); }
+.pasos-ed li span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(241,210,154,.16); color: var(--oro); font-weight: 800; font-size: 12px; }
+.guia-ed { border: 1px dashed var(--borde); border-radius: 18px; padding: 36px 24px; text-align: center; color: var(--tenue); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.guia-ed h2 { margin: 0; color: var(--texto); font-size: 22px; }
+.guia-ed p { margin: 0; max-width: 460px; }
+
 @media (max-width: 900px) {
   .marco { grid-template-columns: minmax(0, 1fr); }
   .lado { position: static; height: auto; max-height: 46vh; border-right: 0; border-bottom: 1px solid var(--borde); }
@@ -219,8 +304,72 @@ body.soltando::after {
 </style>
 </head>
 <body>
+<!-- Pantalla de inicio: lo primero que se ve al abrir el panel -->
+<section class="inicio" id="inicio" aria-labelledby="tituloInicio">
+  <div class="inicio-in">
+    <div class="inicio-cab">
+      <div>
+        <p class="fecha" id="fechaHoy"></p>
+        <h1 id="tituloInicio">¿Qué vas a proyectar hoy?</h1>
+        <p class="sub">Toca lo que quieres preparar. Luego abre la proyección, arrástrala al proyector y pásale con «Siguiente».</p>
+      </div>
+    </div>
+
+    <div class="tarjetas">
+      <button type="button" class="tarjeta" data-ir="versos">
+        <span class="icono"><svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H19"/><path d="M11 7v6M8 10h6"/></svg></span>
+        <h2>Versículos</h2>
+        <p>Para la lectura y la prédica. Escribe la cita, como <b>Juan 3:16</b>, y la Biblia pone el texto sola.</p>
+        <span class="listos"><span><b id="iVersos">0</b> listos para hoy</span><span class="ir">Preparar →</span></span>
+      </button>
+      <button type="button" class="tarjeta t-cancion" data-ir="canciones">
+        <span class="icono"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+        <h2>Alabanza</h2>
+        <p>Las canciones del día. Busca en tu cancionero, pega la letra o sube Word, PowerPoint o PDF.</p>
+        <span class="listos"><span><b id="iCanciones">0</b> listas para hoy</span><span class="ir">Preparar →</span></span>
+      </button>
+      <button type="button" class="tarjeta t-anuncio" data-ir="anuncios">
+        <span class="icono"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span>
+        <h2>Anuncios y presentaciones</h2>
+        <p>Imágenes, videos, presentaciones en PDF y avisos escritos: bienvenida, eventos, ofrendas.</p>
+        <span class="listos"><span><b id="iAnuncios">0</b> listos para hoy</span><span class="ir">Preparar →</span></span>
+      </button>
+    </div>
+
+    <div class="inicio-acciones">
+      <button type="button" class="primario" id="iProyectar">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+        Ya está todo: abrir la proyección
+      </button>
+      <button type="button" class="secundario" id="iPanel">Ver el panel completo</button>
+    </div>
+
+    <div class="inicio-bajo">
+      <div class="caja">
+        <h3>Así se usa el domingo</h3>
+        <ol class="pasos">
+          <li><span><b>Prepara</b> lo de hoy: toca Versículos, Alabanza o Anuncios y agrega lo que vas a usar. Lo que tiene palomita ✓ sale en la pantalla.</span></li>
+          <li><span><b>Acomoda el orden</b> del culto aquí al lado (qué sale primero).</span></li>
+          <li><span><b>Abre la proyección</b> y arrastra esa ventana a la pantalla del proyector. Haz clic en ella y presiona <b>F</b> para pantalla completa.</span></li>
+          <li><span>Desde el panel pásale con <b>Siguiente</b> (o la flecha →). <b>Negro</b> apaga la pantalla un momento.</span></li>
+        </ol>
+      </div>
+      <div class="caja">
+        <h3>Orden del culto</h3>
+        <p class="nota">Así salen en la pantalla, de arriba hacia abajo. Cambia el orden con las flechas.</p>
+        <ol class="orden-culto" data-orden></ol>
+        <p class="nota" style="margin-top:4px">¿Es un domingo nuevo? <button type="button" class="enlace" id="nuevoDomingo">Quitar las palomitas de la vez pasada</button> (no se borra nada, solo dejas de mostrarlo).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <header class="barra">
   <a class="marca" href="./" target="vp-proyeccion">Versículos en Pantalla<span>Panel</span></a>
+  <button type="button" class="secundario" id="btnInicio" title="Volver a «¿Qué vas a proyectar hoy?»">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>
+    Inicio
+  </button>
   <div class="modo" role="group" aria-label="Cómo avanzan los versículos">
     <button type="button" id="mAuto" aria-pressed="true" title="Pasan solos con el tiempo elegido">Automático</button>
     <button type="button" id="mManual" aria-pressed="false" title="Solo cambian cuando le das Siguiente">Manual</button>
@@ -244,66 +393,99 @@ body.soltando::after {
 
 <div class="marco">
   <aside class="lado">
-    <div class="pestanas" role="tablist" aria-label="Qué quieres ver">
-      <button type="button" role="tab" id="tabVersos" aria-selected="true" aria-controls="seccionVersos">Versículos <span class="cuenta" id="cuentaVersos"></span></button>
-      <button type="button" role="tab" id="tabCanciones" aria-selected="false" aria-controls="seccionCanciones">Canciones <span class="cuenta" id="cuentaCanciones"></span></button>
+    <div class="pestanas" role="tablist" aria-label="Qué quieres preparar">
+      <button type="button" role="tab" id="tabVersos" aria-selected="true" aria-controls="seccionVersos">
+        <span class="tl"><svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H19"/></svg>Versículos</span><span class="cuenta" id="cuentaVersos"></span></button>
+      <button type="button" role="tab" id="tabCanciones" aria-selected="false" aria-controls="seccionCanciones">
+        <span class="tl"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Alabanza</span><span class="cuenta" id="cuentaCanciones"></span></button>
+      <button type="button" role="tab" id="tabAnuncios" aria-selected="false" aria-controls="seccionAnuncios">
+        <span class="tl"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7"/></svg>Anuncios</span><span class="cuenta" id="cuentaAnuncios"></span></button>
     </div>
     <div class="lado-scroll">
       <section id="seccionVersos" role="tabpanel" aria-labelledby="tabVersos">
-        <div class="lado-cab">
-          <p id="cuantos"></p>
-          <div class="agregar">
-        <button type="button" class="secundario" id="agregar" title="Agregar un versículo o texto">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          Versículo
-        </button>
-        <button type="button" class="secundario" id="agregarImg" title="Agregar una imagen (JPG, PNG, WebP, GIF) o un video (MP4, WebM)">
-          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
-          Imagen o video
-        </button>
-        <input type="file" id="archivoImg" accept="image/*,video/*" multiple hidden>
-      </div>
-        </div>
-        <div class="marcar">
-        <button type="button" id="marcarTodos">Marcar todos</button>
-        <button type="button" id="desmarcarTodos">Quitar todos</button>
-      </div>
-        <ul class="lista" id="lista" aria-label="Versículos e imágenes de la presentación"></ul>
-      </section>
-      <section id="seccionCanciones" role="tabpanel" aria-labelledby="tabCanciones" hidden>
-        <div class="lado-cab">
-          <p id="cuantasCanciones"></p>
-          <div class="agregar">
-          <button type="button" class="secundario" id="agregarCancion" title="Escribir o pegar una letra">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-            Canción
+        <div class="agrega-aqui">
+          <button type="button" class="grande" id="agregar">
+            <span class="mas"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+            <span>Agrega aquí un versículo<small>Escribe la cita y la Biblia pone el texto</small></span>
           </button>
-          <button type="button" class="secundario" id="subirCancion" title="Subir .txt, Word, PowerPoint o PDF">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
-            Subir
+        </div>
+        <p class="guia" id="cuantos"></p>
+        <div class="marcar">
+          <button type="button" id="marcarTodos">Marcar todos</button>
+          <button type="button" id="desmarcarTodos">Quitar todos</button>
+        </div>
+        <ul class="lista" id="lista" aria-label="Versículos de la presentación"></ul>
+        <div class="vacio-lado" id="sinVersos" hidden><b>Todavía no hay versículos</b>Toca «Agrega aquí un versículo» y escribe la cita, por ejemplo Salmos 23:1-3.</div>
+      </section>
+
+      <section id="seccionCanciones" role="tabpanel" aria-labelledby="tabCanciones" hidden>
+        <div class="agrega-aqui">
+          <button type="button" class="grande" id="agregarCancion">
+            <span class="mas"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+            <span>Agrega aquí una canción<small>Escribe o pega la letra</small></span>
+          </button>
+          <button type="button" class="grande chico" id="subirCancion">
+            <span class="mas"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg></span>
+            <span>Subir canciones<small>Word, PowerPoint, PDF, texto o paquete de Quelea</small></span>
           </button>
           <input type="file" id="archivoCancion" accept=".qsp,.zip,.txt,.docx,.pptx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple hidden>
         </div>
-        </div>
+        <p class="guia" id="cuantasCanciones"></p>
         <div class="buscar-cancion">
-        <input type="search" id="buscarCancion" placeholder="Buscar canción por título o letra" autocomplete="off" aria-label="Buscar canción">
-      </div>
-      <div class="marcar">
-        <button type="button" id="soloMarcadas" aria-pressed="false">Ver solo las marcadas</button>
-        <button type="button" id="quitarCanciones">Quitar todas</button>
-      </div>
-      <ul class="lista" id="listaCanciones" aria-label="Canciones"></ul>
-      <p class="nota-lado" id="masCanciones" hidden></p>
-        <p class="nota-lado" id="sinCanciones">Agrega una canción escribiendo la letra o sube un archivo de texto, Word, PowerPoint, PDF o un paquete de canciones de Quelea (.qsp).</p>
+          <input type="search" id="buscarCancion" placeholder="Buscar en tu cancionero por título o letra" autocomplete="off" aria-label="Buscar canción">
+        </div>
+        <div class="marcar">
+          <button type="button" id="soloMarcadas" aria-pressed="false">Ver solo las de hoy</button>
+          <button type="button" id="quitarCanciones">Quitar todas</button>
+        </div>
+        <ul class="lista" id="listaCanciones" aria-label="Canciones"></ul>
+        <p class="nota-lado" id="masCanciones" hidden></p>
+        <div class="vacio-lado" id="sinCanciones"><b>Todavía no hay canciones</b>Escribe una letra o sube un archivo. Deja una línea en blanco entre estrofas: cada estrofa sale en una pantalla.</div>
+      </section>
+
+      <section id="seccionAnuncios" role="tabpanel" aria-labelledby="tabAnuncios" hidden>
+        <div class="agrega-aqui">
+          <button type="button" class="grande" id="agregarImg">
+            <span class="mas"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>
+            <span>Agrega aquí una imagen o video<small>JPG, PNG, GIF, MP4… (también puedes arrastrarlos)</small></span>
+          </button>
+          <input type="file" id="archivoImg" accept="image/*,video/*" multiple hidden>
+          <div class="fila-grande">
+            <button type="button" class="grande chico" id="agregarPres">
+              <span class="mas"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+              <span>Presentación<small>PDF</small></span>
+            </button>
+            <button type="button" class="grande chico" id="agregarAviso">
+              <span class="mas"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+              <span>Texto o aviso<small>Escrito</small></span>
+            </button>
+          </div>
+          <input type="file" id="archivoPres" accept=".pdf,application/pdf,.pptx,.ppt,.key" hidden>
+        </div>
+        <p class="guia" id="cuantosAnuncios"></p>
+        <div class="marcar">
+          <button type="button" id="marcarAnuncios">Marcar todos</button>
+          <button type="button" id="desmarcarAnuncios">Quitar todos</button>
+        </div>
+        <ul class="lista" id="listaAnuncios" aria-label="Anuncios y presentaciones"></ul>
+        <div class="vacio-lado" id="sinAnuncios"><b>Todavía no hay anuncios</b>Sube la imagen del evento, un video, tu presentación (guárdala como PDF) o escribe un aviso.</div>
       </section>
     </div>
   </aside>
 
   <main class="editor">
     <div class="editor-in">
-      <p class="vacio-ed" id="sinSeleccion" hidden>No hay versículos. Toca «Agregar» para poner el primero.</p>
+      <div class="guia-ed" id="sinSeleccion" hidden>
+        <h2 id="sinSelTitulo">Aquí vas a ver y arreglar lo que elijas</h2>
+        <p id="sinSelTexto">Usa el botón grande de la izquierda para agregar lo primero.</p>
+        <button type="button" class="primario" id="sinSelBoton">Agregar</button>
+      </div>
 
       <section id="editor" class="editor-in" style="gap:24px">
+        <div class="ed-cab">
+          <div class="arriba"><span class="pill" id="edPill">Versículo</span><h2 id="edTitulo"></h2></div>
+          <ol class="pasos-ed" id="edPasos"></ol>
+        </div>
         <div class="previa" id="previa">
           <canvas id="lienzoPrevia" aria-hidden="true"></canvas>
           <div class="velo"></div>
@@ -346,9 +528,32 @@ body.soltando::after {
           </div>
         </div>
 
+        <div class="campos" id="camposPres" hidden>
+          <p class="aviso" id="avisoPres" aria-live="polite" style="margin-bottom:-12px"></p>
+          <div class="campo">
+            <label for="nombrePres">Nombre (solo para ti, no se proyecta)</label>
+            <input type="text" id="nombrePres" placeholder="Ejemplo: Presentación del retiro" autocomplete="off">
+          </div>
+          <div class="campo">
+            <span class="titulo" id="tituloAjustePres">Cómo se ven las páginas</span>
+            <div class="fila" role="group" aria-labelledby="tituloAjustePres">
+              <button type="button" class="opcion" id="presContener" aria-pressed="true">Completas, sin recortar</button>
+              <button type="button" class="opcion" id="presCubrir" aria-pressed="false">Llenar toda la pantalla</button>
+              <button type="button" class="secundario" id="cambiarPres">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
+                Cambiar el PDF
+              </button>
+            </div>
+          </div>
+          <div class="campo">
+            <span class="titulo">Páginas · toca una para verla y, si la proyección está abierta, mostrarla</span>
+            <div class="estrofas" id="paginasPres"></div>
+          </div>
+        </div>
+
         <div class="campos" id="camposVerso">
         <div class="campo">
-          <label for="cita">Cita</label>
+          <label for="cita" id="etqCita">Cita</label>
           <div class="fila">
             <input type="text" id="cita" placeholder="Ejemplo: Juan 3:16 o Salmos 23:1-3" autocomplete="off" spellcheck="false">
             <button type="button" class="secundario" id="traer" style="height:46px">
@@ -360,11 +565,11 @@ body.soltando::after {
         </div>
 
         <div class="campo">
-          <label for="texto">Texto del versículo</label>
+          <label for="texto" id="etqTexto">Texto del versículo</label>
           <textarea id="texto" placeholder="Escribe o pega el versículo. Con Enter cortas la línea."></textarea>
         </div>
 
-        <div class="campo">
+        <div class="campo" id="campoVersion">
           <label for="version">Versión de la Biblia (sale chiquita arriba a la derecha; déjala vacía para no mostrarla)</label>
           <input type="text" id="version" list="versiones" placeholder="Ejemplo: Reina-Valera 1960" autocomplete="off">
           <datalist id="versiones">
@@ -416,7 +621,7 @@ body.soltando::after {
         </div>
 
         <div class="campo" id="campoFondo">
-          <span class="titulo" id="tituloFondos">Fondo</span>
+          <span class="titulo" id="tituloFondos">Elige un fondo (se mueve detrás de la letra)</span>
           <div class="fondos" id="fondos" role="radiogroup" aria-labelledby="tituloFondos"></div>
           <div class="fondos" id="fondosPropios" role="radiogroup" aria-label="Tus fondos"></div>
           <input type="file" id="archivoFondo" accept="image/*,video/*" hidden>
@@ -437,6 +642,10 @@ body.soltando::after {
 
       <section class="ajustes" aria-labelledby="tituloAjustes">
         <h3 id="tituloAjustes">Cómo corre la presentación</h3>
+        <div class="campo">
+          <span class="titulo">Orden del culto · así salen en la pantalla, de arriba hacia abajo</span>
+          <ol class="orden-culto" data-orden style="max-width:480px"></ol>
+        </div>
         <div class="fila">
           <label for="tiempo">Tiempo por versículo</label>
           <select id="tiempo">
